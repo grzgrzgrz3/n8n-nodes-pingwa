@@ -192,6 +192,8 @@ the node uses. Requires Node.js 20.15 or later, which matches n8n's own runtime.
 
 ## Version history
 
+- **0.1.8**: The API key help text links to the join page. Each request now carries
+  the User-Agent `n8n-nodes-pingwa/<version>`. No change to what a workflow sends.
 - **0.1.7**: New **Send To** option on Notify and Ask (Me, Team, or specific members)
   and new **Ask for Acknowledgement** option on Notify. Both are off by default and
   leave the request unchanged, so existing workflows behave as before.

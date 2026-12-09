@@ -12,6 +12,9 @@ import type {
 import { NodeApiError } from 'n8n-workflow';
 import { createHmac, timingSafeEqual } from 'crypto';
 
+/** Sent on every request, so pingwa can tell this node's calls from other clients. */
+export const USER_AGENT = 'n8n-nodes-pingwa/0.1.8';
+
 type PingwaEnvelope = { error?: string; message?: string; action?: string };
 
 export function verifyPingwaSignature(
@@ -84,7 +87,7 @@ export async function pingwaApiRequest(
     url: `${baseUrl}${path}`,
     body,
     qs,
-    headers,
+    headers: { 'User-Agent': USER_AGENT, ...headers },
     json: true,
     returnFullResponse: true,
     ignoreHttpStatusErrors: true,

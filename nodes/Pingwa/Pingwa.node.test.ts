@@ -29,6 +29,21 @@ async function run(
 const notify = { operation: 'notify', text: 'hi' };
 const ask = { operation: 'ask', askText: 'ok?' };
 
+describe('User-Agent', () => {
+  it('names this package and its version on every request', async () => {
+    const { sent } = await run(notify);
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { version } = require('../../package.json');
+    expect(sent[0].headers?.['User-Agent']).toBe(`n8n-nodes-pingwa/${version}`);
+  });
+
+  it('keeps the Idempotency-Key next to it', async () => {
+    const { sent } = await run({ ...notify, idempotencyKey: 'k1' });
+    expect(sent[0].headers?.['User-Agent']).toMatch(/^n8n-nodes-pingwa\//);
+    expect(sent[0].headers?.['Idempotency-Key']).toBe('k1');
+  });
+});
+
 describe('Notify request body', () => {
   it('default sends exactly what 0.1.6 sent: no `to`, no `ack`', async () => {
     const { sent } = await run(notify);

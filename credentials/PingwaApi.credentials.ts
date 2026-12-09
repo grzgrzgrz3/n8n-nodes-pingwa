@@ -19,7 +19,7 @@ export class PingwaApi implements ICredentialType {
       type: 'notice',
       default: '',
       description:
-        'Open WhatsApp, send the word "join" to the pingwa number, and pingwa replies with your API key (starts with pw_). Paste it below.',
+        'Open <a href="https://pingwa.dev/join/n8n" target="_blank">pingwa.dev/join/n8n</a> on your phone and send the prefilled "join n8n" message on WhatsApp. Pingwa replies with your API key (starts with pw_). Paste it below.',
     },
     {
       displayName: 'API Key',
