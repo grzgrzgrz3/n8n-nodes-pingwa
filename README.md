@@ -142,7 +142,8 @@ If you pick a number that is already verified, you skip step 4.
 
 ### Pingwa API (paste a key)
 
-1. Open WhatsApp and send `join` to the pingwa number.
+1. Open <https://pingwa.dev/join/n8n> on your phone and send the prefilled
+   `join n8n` message to the pingwa number.
 2. pingwa replies with your key (`pw_...`).
 3. Add a **Pingwa API** credential and paste it.
 
@@ -160,7 +161,7 @@ different problems, and they work well side by side.
 | | Built-in WhatsApp node | pingwa |
 |---|---|---|
 | Number | **Your own** WhatsApp Business number | A number **pingwa hosts** |
-| Setup | Meta Business verification, phone number, app | Send `join` once, or click Connect |
+| Setup | Meta Business verification, phone number, app | Send `join n8n` once, or click Connect |
 | Who you message | Any customer who opted in | **Your own linked WhatsApp**, or members of your own pingwa team |
 | Best for | Customer messaging at scale | Notifying **yourself** and approvals |
 
