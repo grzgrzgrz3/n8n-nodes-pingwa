@@ -184,6 +184,7 @@ the node uses. Requires Node.js 20.15 or later, which matches n8n's own runtime.
   emits `{ error }` instead of stopping the workflow.
 - New to community nodes? See [Try it
   out](https://docs.n8n.io/try-it-out/) in the n8n docs.
+- Ready-made workflow: [approve requests on WhatsApp](templates/README.md).
 
 ## Resources
 

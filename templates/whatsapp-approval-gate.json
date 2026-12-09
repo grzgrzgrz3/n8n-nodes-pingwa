@@ -1,0 +1,900 @@
+{
+  "name": "Approve requests on WhatsApp with auto-approval, one reminder and a safe default",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Approve requests on WhatsApp with auto-approval, one reminder and a safe default\n\n### What it does\nAnother system sends a request to this workflow's webhook. A small amount is approved at once and you get an FYI on WhatsApp. A larger amount comes to your WhatsApp as a question with **Approve** and **Reject** buttons. If you do not answer, you get one reminder. If you still do not answer, the request is rejected. The webhook always replies with the same JSON shape, so the caller can branch on it.\n\n### Who it is for\nPeople who approve refunds, expenses, purchases or deploys and want to decide from their phone.\n\n### Requirements\n- The community node [n8n-nodes-pingwa](https://www.npmjs.com/package/n8n-nodes-pingwa), tested with version 0.1.8. It is a verified community node: install it from the nodes panel on n8n Cloud or self-hosted n8n.\n- A pingwa API key. Open https://pingwa.dev/join/n8n on your phone and send the prefilled `join n8n` WhatsApp message. pingwa replies with your key.\n- Tested on n8n 3.5.5.\n\n### Setup\n1. Install `n8n-nodes-pingwa` from the nodes panel.\n2. Create a **Pingwa API** credential with your key. Select it in the four Pingwa nodes.\n3. Change the values in **Settings**.\n4. Activate the workflow. Send requests to the production URL of **Receive approval request**.\n\nRequest: `{\"id\": \"R-1001\", \"title\": \"Refund order 1001\", \"amount\": 250, \"requester\": \"Ana\"}`\n\nReply: `{\"id\": \"R-1001\", \"decision\": \"approved\", \"decidedBy\": \"approver\", \"answeredAfterReminder\": false}`\n\n### Limits\n- pingwa messages only the account owner and members who joined the owner's pingwa team. It cannot message any other number.\n- pingwa waits at most 90 seconds for each answer. The caller must keep the request open for two questions plus a few seconds.\n- The Ask operation has no idempotency key. If the same `id` arrives twice, you get the question twice. The FYI and the expiry notice use the `id` as idempotency key, so a repeat of the same request does not send them again for 24 hours. A repeat with the same `id` but other content fails on the FYI.",
+        "height": 1180,
+        "width": 580
+      },
+      "id": "9deb8835-31ac-5859-8605-01b4723c3413",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Receive and check the request\nThe webhook takes a JSON body with `id`, `title`, `amount` and `requester`. **Settings** holds every value you change.\n\nA request without `id` or `title`, or with an `amount` that is not a number, gets a 400 reply that names the bad fields. No WhatsApp message is sent.",
+        "height": 660,
+        "width": 1080,
+        "color": 7
+      },
+      "id": "037dfad7-3152-54ab-94df-a367f42a9a50",
+      "name": "Section: receive and check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Auto-approve small amounts\nAn `amount` below `autoApproveBelow` is approved by rule, and you get an FYI on WhatsApp.\n\nSet `autoApproveBelow` to 0 to get a question for every request.",
+        "height": 680,
+        "width": 700,
+        "color": 7
+      },
+      "id": "fdb69aa0-2036-5891-b43b-2faed3cc9347",
+      "name": "Section: auto-approve",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 3. Ask the approver\nThe question waits `askTimeoutSeconds` for an answer.\n\n`b0` is the first button (Approve) and `b1` the second (Reject). A typed `Approve`, `Reject`, `1` or `2` counts the same. Any other reply counts as a rejection.",
+        "height": 660,
+        "width": 500,
+        "color": 7
+      },
+      "id": "5584c530-589e-535f-b4a8-25b777bf07b6",
+      "name": "Section: ask",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 4. Remind once, then reject\nWith no answer, one reminder goes out and waits `reminderTimeoutSeconds`. With still no answer, the request is rejected (`decidedBy: timeout`) and you get a notice that it expired.",
+        "height": 460,
+        "width": 900,
+        "color": 7
+      },
+      "id": "69291fc4-9d4a-573d-8506-ecf6d6ab39a5",
+      "name": "Section: remind",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 5. Return the decision\nEvery path ends in the same JSON:\n- `id`\n- `decision`: `approved` or `rejected`\n- `decidedBy`: `rule`, `approver` or `timeout`\n- `answeredAfterReminder`: `true` when the answer came to the reminder",
+        "height": 680,
+        "width": 800,
+        "color": 7
+      },
+      "id": "e478756d-9cc7-52a0-be47-c59bb83f752f",
+      "name": "Section: decision",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approval-request",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d0e1d471-a71e-5003-8fb0-58288e063283",
+      "name": "Receive approval request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3df6b36b-3ba7-59ca-acb2-e7ee770c8257",
+              "name": "autoApproveBelow",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "524b6b61-7af3-57dc-b2fa-f0c4cb28d4b5",
+              "name": "askTimeoutSeconds",
+              "value": 90,
+              "type": "number"
+            },
+            {
+              "id": "1aa46a33-c1f9-537b-981b-1f766728b3bd",
+              "name": "reminderTimeoutSeconds",
+              "value": 90,
+              "type": "number"
+            },
+            {
+              "id": "30ee3f49-9d7a-5bd8-82c1-2c96e272a02e",
+              "name": "currency",
+              "value": "EUR",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "f45f3192-70bb-5c74-9b29-f5e0d6096994",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body = $json.body ?? {};\nconst id = String(body.id ?? '').trim();\nconst title = String(body.title ?? '').trim();\nconst amountOk = ['number', 'string'].includes(typeof body.amount)\n  && String(body.amount).trim() !== ''\n  && Number.isFinite(Number(body.amount));\n\nconst missing = [];\nif (!id) missing.push('id');\nif (!title) missing.push('title');\nif (!amountOk) missing.push('amount');\n\nreturn {\n  json: {\n    valid: missing.length === 0,\n    missing,\n    id,\n    title,\n    amount: amountOk ? Number(body.amount) : null,\n    requester: String(body.requester ?? '').trim() || 'unknown',\n    currency: $json.currency,\n    autoApproveBelow: $json.autoApproveBelow,\n    askTimeoutSeconds: $json.askTimeoutSeconds,\n    reminderTimeoutSeconds: $json.reminderTimeoutSeconds,\n  },\n};"
+      },
+      "id": "35aea6b4-9e4c-59b4-9fa0-f165ed6b941c",
+      "name": "Check required fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "86e42db6-e53d-555e-9605-9448a3dbc78b",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9d45f9b1-bc97-58fd-a92d-88a363bc101f",
+      "name": "Is the request valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'invalid_request', message: 'Missing or invalid fields: ' + $json.missing.join(', '), fields: $json.missing } }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "260b637c-a3c3-5165-8bed-9e973d066939",
+      "name": "Reply 400 with the bad fields",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f8ed5161-6c36-5880-bb31-b41d91553d08",
+              "leftValue": "={{ $json.amount }}",
+              "rightValue": "={{ $json.autoApproveBelow }}",
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "644dc1b2-d035-5f97-96bf-1b8a2c15885f",
+      "name": "Is the amount below the limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "text": "=Auto-approved request {{ $json.id }}: {{ $json.title }}, {{ $json.amount }} {{ $json.currency }}, requested by {{ $json.requester }}.",
+        "idempotencyKey": "=approval-{{ $json.id }}-auto"
+      },
+      "id": "9e4fdc39-d6b0-5e7e-a0e3-5faecfe9b424",
+      "name": "Tell the owner it was auto-approved",
+      "type": "n8n-nodes-pingwa.pingwa",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "03d09224-4294-578b-bcba-f87d36f7afbe",
+              "name": "id",
+              "value": "={{ $('Check required fields').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "310d32be-7e8f-5405-bd86-facc19f5b39d",
+              "name": "decision",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "27585859-213d-5220-889f-59398e58e756",
+              "name": "decidedBy",
+              "value": "rule",
+              "type": "string"
+            },
+            {
+              "id": "7642c457-249e-51a3-8fd8-e17cfaaf8f26",
+              "name": "answeredAfterReminder",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d006d6b2-869a-5a8f-9ee4-bace797de572",
+      "name": "Approved by rule",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "ask",
+        "askText": "=Approve request {{ $json.id }}?\n{{ $json.title }}\n{{ $json.amount }} {{ $json.currency }}, requested by {{ $json.requester }}",
+        "buttons": [
+          "Approve",
+          "Reject"
+        ],
+        "timeout": "={{ $json.askTimeoutSeconds }}",
+        "onTimeout": "continue"
+      },
+      "id": "b88b349c-6761-52e7-9a11-6768b40d5007",
+      "name": "Ask the approver on WhatsApp",
+      "type": "n8n-nodes-pingwa.pingwa",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1055272a-2eb1-54cc-a0b4-8a7b0c6b3244",
+                    "leftValue": "={{ $json.reply?.button_id ?? '' }}",
+                    "rightValue": "b0",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7022bc22-786b-59cb-ba71-be8f7aeed369",
+                    "leftValue": "={{ $json.reply?.button_id ?? '' }}",
+                    "rightValue": "b1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d32233fa-e47d-5dbc-a98b-0daa9a99d87a",
+                    "leftValue": "={{ $json.answered }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No answer"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 1
+        }
+      },
+      "id": "6a07bb94-30f8-5aff-b552-21e1ff70417d",
+      "name": "Route the answer",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2060,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "ask",
+        "askText": "=Reminder: approve request {{ $('Check required fields').item.json.id }}?\n{{ $('Check required fields').item.json.title }}\n{{ $('Check required fields').item.json.amount }} {{ $('Check required fields').item.json.currency }}, requested by {{ $('Check required fields').item.json.requester }}",
+        "buttons": [
+          "Approve",
+          "Reject"
+        ],
+        "timeout": "={{ $('Check required fields').item.json.reminderTimeoutSeconds }}",
+        "onTimeout": "continue"
+      },
+      "id": "1fd9c237-0d2d-59ac-975c-0c95b2d3da19",
+      "name": "Send a reminder on WhatsApp",
+      "type": "n8n-nodes-pingwa.pingwa",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "06a1e85d-133d-5ae8-a85e-4e2a71c38f38",
+                    "leftValue": "={{ $json.reply?.button_id ?? '' }}",
+                    "rightValue": "b0",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a18fb587-af4e-5218-9fbe-aaa5f0dac51e",
+                    "leftValue": "={{ $json.reply?.button_id ?? '' }}",
+                    "rightValue": "b1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Rejected"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6d93b6fb-df5f-5d75-96f7-29723ba6b52f",
+                    "leftValue": "={{ $json.answered }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No answer"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": 1
+        }
+      },
+      "id": "49f6a0e7-857f-540c-b8e9-71a4a4f45d75",
+      "name": "Route the reminder answer",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2600,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "text": "=Request {{ $('Check required fields').item.json.id }} expired with no answer and was rejected: {{ $('Check required fields').item.json.title }}, {{ $('Check required fields').item.json.amount }} {{ $('Check required fields').item.json.currency }}.",
+        "idempotencyKey": "=approval-{{ $('Check required fields').item.json.id }}-expired"
+      },
+      "id": "da2ef625-2e93-525b-a3b1-c92cd232086f",
+      "name": "Tell the owner it expired",
+      "type": "n8n-nodes-pingwa.pingwa",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "641e70a3-0079-5b85-98e5-cce9b44a8ce5",
+              "name": "id",
+              "value": "={{ $('Check required fields').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "1f316cf4-6540-5bf3-91bf-824c590b9959",
+              "name": "decision",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "10d4faed-ca94-5bbb-9b6c-b7cd790f8874",
+              "name": "decidedBy",
+              "value": "timeout",
+              "type": "string"
+            },
+            {
+              "id": "7b42493b-a6d8-5c05-b72d-f57081705720",
+              "name": "answeredAfterReminder",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da56d93b-315b-5283-a1e0-b2bb3d76995a",
+      "name": "Rejected by timeout",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0de88a1-0883-5a2c-9ab5-c7d6574488d9",
+              "name": "id",
+              "value": "={{ $('Check required fields').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c3337fab-f44a-5f2d-9264-d61607622ff3",
+              "name": "decision",
+              "value": "approved",
+              "type": "string"
+            },
+            {
+              "id": "c55e02b7-8dcf-52d6-b2a2-0f6ded98fbae",
+              "name": "decidedBy",
+              "value": "approver",
+              "type": "string"
+            },
+            {
+              "id": "835294b6-30ef-5c48-9a4b-66c6e686425f",
+              "name": "answeredAfterReminder",
+              "value": "={{ $('Send a reminder on WhatsApp').isExecuted }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5376568d-c5da-518b-83af-1341e8166787",
+      "name": "Approved by the approver",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2800,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c978279-2446-5baf-9246-62ea1a364e45",
+              "name": "id",
+              "value": "={{ $('Check required fields').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "088122c1-edf7-5ef6-b14a-f6f380a69a29",
+              "name": "decision",
+              "value": "rejected",
+              "type": "string"
+            },
+            {
+              "id": "7aca44ab-9149-5d00-93d7-c2c45621a3c9",
+              "name": "decidedBy",
+              "value": "approver",
+              "type": "string"
+            },
+            {
+              "id": "79c51563-c63b-579c-9d8e-3d574d187091",
+              "name": "answeredAfterReminder",
+              "value": "={{ $('Send a reminder on WhatsApp').isExecuted }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ce595b6a-1574-541c-8c9a-34e303761a44",
+      "name": "Rejected by the approver",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2800,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "9a8a882b-0207-5097-b341-b66201e88c22",
+      "name": "Return the decision",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3320,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Receive approval request": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Check required fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check required fields": {
+      "main": [
+        [
+          {
+            "node": "Is the request valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the request valid?": {
+      "main": [
+        [
+          {
+            "node": "Is the amount below the limit?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply 400 with the bad fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is the amount below the limit?": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner it was auto-approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the approver on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner it was auto-approved": {
+      "main": [
+        [
+          {
+            "node": "Approved by rule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by rule": {
+      "main": [
+        [
+          {
+            "node": "Return the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the approver on WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Route the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route the answer": {
+      "main": [
+        [
+          {
+            "node": "Approved by the approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected by the approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a reminder on WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a reminder on WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Route the reminder answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route the reminder answer": {
+      "main": [
+        [
+          {
+            "node": "Approved by the approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected by the approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell the owner it expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner it expired": {
+      "main": [
+        [
+          {
+            "node": "Rejected by timeout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected by timeout": {
+      "main": [
+        [
+          {
+            "node": "Return the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved by the approver": {
+      "main": [
+        [
+          {
+            "node": "Return the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected by the approver": {
+      "main": [
+        [
+          {
+            "node": "Return the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
