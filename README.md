@@ -30,7 +30,7 @@ n8n-nodes-pingwa
 
 The `Pingwa` and `Pingwa Trigger` nodes then appear in the node panel.
 
-![Pingwa nodes in the n8n node panel](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/node-panel.png)
+![Pingwa nodes in the n8n node panel](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/node-panel.png)
 
 ## Operations
 
@@ -59,7 +59,7 @@ Send a question and hold the workflow until you answer, or until it times out.
 Output: `{ message_id, billing_class, answered, reply }`. On timeout with
 "Continue" selected: `{ answered: false, timedOut: true, message_id }`.
 
-![Pingwa Ask node configured with a question and Approve / Reject buttons](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/ask-node.png)
+![Pingwa Ask node configured with a question and Approve / Reject buttons](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/ask-node.png)
 
 ### Pingwa: Get Reply
 
@@ -120,21 +120,21 @@ pingwa offers two credentials. Pick one.
 1. Add a **Pingwa OAuth2 API** credential and click **Connect**. There is nothing
    to fill in. The defaults target `pingwa.dev`.
 
-   ![Pingwa OAuth2 credential with the Connect button](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/oauth-connect.png)
+   ![Pingwa OAuth2 credential with the Connect button](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/oauth-connect.png)
 
 2. A pingwa tab opens. **Continue with Google**, or connect a number directly.
 
-   ![Authorize n8n screen with Continue with Google](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/oauth-consent.png)
+   ![Authorize n8n screen with Continue with Google](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/oauth-consent.png)
 
 3. Choose which WhatsApp number n8n sends and receives on, or add a new one.
 
-   ![Which number for n8n: pick an existing number or add a new one](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/oauth-pick-number.png)
+   ![Which number for n8n: pick an existing number or add a new one](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/oauth-pick-number.png)
 
 4. For a new number only: tap **Open WhatsApp & verify** and send the pre-filled
    message, or scan the QR code from another phone. pingwa spots it and continues
    on its own. There is no code to type.
 
-   ![Verify your WhatsApp screen with the Open WhatsApp and verify button](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/main/docs/img/oauth-verify.png)
+   ![Verify your WhatsApp screen with the Open WhatsApp and verify button](https://raw.githubusercontent.com/grzgrzgrz3/n8n-nodes-pingwa/master/docs/img/oauth-verify.png)
 
 5. The tab closes and n8n stores the token.
 
@@ -193,6 +193,8 @@ the node uses. Requires Node.js 20.15 or later, which matches n8n's own runtime.
 
 ## Version history
 
+- **0.1.9**: The README images show on npm again (their links pointed to a branch
+  that does not exist). No change to the node.
 - **0.1.8**: The API key help text links to the join page. Each request now carries
   the User-Agent `n8n-nodes-pingwa/<version>`. No change to what a workflow sends.
 - **0.1.7**: New **Send To** option on Notify and Ask (Me, Team, or specific members)
