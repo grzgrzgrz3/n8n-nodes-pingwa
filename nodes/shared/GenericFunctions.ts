@@ -13,7 +13,7 @@ import { NodeApiError } from 'n8n-workflow';
 import { createHmac, timingSafeEqual } from 'crypto';
 
 /** Sent on every request, so pingwa can tell this node's calls from other clients. */
-export const USER_AGENT = 'n8n-nodes-pingwa/0.1.8';
+export const USER_AGENT = 'n8n-nodes-pingwa/0.1.9';
 
 type PingwaEnvelope = { error?: string; message?: string; action?: string };
 
